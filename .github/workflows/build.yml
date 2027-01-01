@@ -19,40 +19,63 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      - name: Check source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE="syrox-white-edition-updated.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "::error::Cannot find $ZIP_FILE in the repository root."
+            echo "Upload the project ZIP to the repository root, or edit ZIP_FILE in this workflow."
+            exit 1
+          fi
+
+      - name: Extract project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          unzip -q syrox-white-edition-updated.zip -d source
+          echo "Extracted files:"
+          find source -maxdepth 4 -type f | head -200
+
+          BUILD_FILE="$(find source -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)"
+          if [ -z "$BUILD_FILE" ]; then
+            echo "::error::No build.gradle or build.gradle.kts found inside the ZIP."
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$BUILD_FILE")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Gradle project found at: $PROJECT_DIR"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.2.1"
 
-      - name: Check source archive
-        run: |
-          test -f syrox-white-edition-updated.zip || {
-            echo "ERROR: syrox-white-edition-updated.zip was not found in the repository root."
-            exit 1
-          }
-
-      - name: Extract project
-        run: |
-          mkdir -p source
-          unzip -q syrox-white-edition-updated.zip -d source
-          test -f source/syrox/build.gradle
-          test -f source/syrox/settings.gradle
-          test -f source/syrox/gradle.properties
-
       - name: Build Fabric mod
-        working-directory: source/syrox
-        run: gradle --no-daemon clean build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon clean build
+          else
+            gradle --no-daemon clean build
+          fi
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: syrox-client-1.21.11
-          path: source/syrox/build/libs/*.jar
+          path: |
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
