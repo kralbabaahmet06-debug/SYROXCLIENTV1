@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Syrox Client</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1c2742;--mut:#5a6683;--blue:#2676ff;--glass:rgba(255,255,255,.78)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Outfit,system-ui,sans-serif;color:var(--ink);background:linear-gradient(#4a82f0,#8ec2ff 45%,#e9f5ff) fixed;overflow-x:hidden}
+#sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.sun{position:absolute;right:12%;top:9%;width:74px;height:74px;background:#fff;box-shadow:0 0 60px 30px #fff9,0 0 160px 80px #fff5;animation:pulse 5s ease-in-out infinite}
+.cloud{position:absolute;left:0;height:26px;background:#fffc;box-shadow:34px 18px 0 #fffc,-28px 14px 0 #fff9;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-220px)}to{transform:translateX(110vw)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
+nav,header,main,footer{max-width:1040px;margin:auto;padding-left:18px;padding-right:18px}
+nav{display:flex;align-items:center;justify-content:space-between;padding-top:16px;color:#fff;font-weight:800}
+.brand{display:flex;gap:10px;align-items:center;font-size:20px}
+.brand svg{width:38px;height:38px}
+nav a{color:#fff;text-decoration:none;margin-left:18px;font-weight:600}
+header{text-align:center;padding-top:64px;padding-bottom:40px}
+h1{font-size:clamp(3.2rem,13vw,8rem);font-weight:900;line-height:.92;letter-spacing:-.02em}
+h1 span{display:inline-block;color:#fff;text-shadow:0 2px 0 #d6e6ff,0 4px 0 #b9d3ff,0 6px 0 #9cc0ff,0 16px 30px #0b2a6a55;animation:drop .7s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-70px) rotate(-12deg)}}
+header p{color:#fff;font-size:1.2rem;margin:24px auto;max-width:34em;text-shadow:0 1px 8px #0b2a6a66}
+.btn{display:inline-block;border:0;cursor:pointer;font:600 1.05rem Outfit,system-ui,sans-serif;padding:14px 28px;border-radius:12px;text-decoration:none;margin:6px;position:relative;overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 8px 24px #0b2a6a33;transition:transform .2s}
+.btn:hover{transform:translateY(-3px)}
+.btn.main{background:var(--blue);color:#fff}
+.btn.main::after{content:"";position:absolute;top:0;bottom:0;width:40px;left:-60px;background:#fff7;transform:skewX(-20deg);animation:shine 3s infinite}
+@keyframes shine{60%,100%{left:120%}}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+#hud{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;min-height:116px;margin-bottom:12px}
+.w{background:#13203ccc;color:#fff;border-radius:10px;padding:10px 16px;text-align:center;font-weight:600;min-width:92px}
+.w[hidden]{display:none}
+.keys{display:grid;grid-template-columns:repeat(3,34px);gap:4px;background:none;padding:0}
+.k{background:#13203ccc;border-radius:7px;height:32px;display:grid;place-items:center;transition:.08s}
+.k.on{background:#fff;color:var(--ink);transform:scale(.92)}
+#panel{background:var(--glass);backdrop-filter:blur(14px);border:1px solid #fff;border-radius:18px;box-shadow:0 30px 70px #0b2a6a44;padding:18px;transition:transform .25s ease-out}
+.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.head h2{font-size:1.4rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.mod{display:flex;align-items:center;gap:12px;background:#fffd;border:2px solid transparent;border-radius:12px;padding:12px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:.2s}
+.mod:hover{border-color:var(--blue);transform:translateY(-2px)}
+.mod i{font-style:normal;font-size:1.5rem;width:34px;text-align:center}
+.mod b{display:block}
+.mod small{color:var(--mut)}
+.mod span{flex:1}
+.sw{width:42px;height:24px;border-radius:20px;background:#c4cce0;position:relative;transition:.25s;flex:none}
+.sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.25s cubic-bezier(.3,1.6,.5,1)}
+[aria-pressed=true] .sw{background:var(--blue)}
+[aria-pressed=true] .sw::after{left:21px}
+#indir{margin-top:70px;text-align:center;background:var(--glass);border-radius:18px;padding:40px 20px}
+#indir h2{font-size:2rem}
+#indir p{color:var(--mut);margin:8px 0 14px}
+footer{text-align:center;padding-top:40px;padding-bottom:30px;color:var(--mut);font-size:.9rem}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,150px);visibility:hidden;background:var(--ink);color:#fff;padding:12px 20px;border-radius:10px;transition:.35s;width:max-content;max-width:90vw}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+.hill{position:absolute;bottom:0;left:0;width:200%;display:flex;align-items:flex-end;animation:pan linear infinite}
+.hill i{flex:1;background:var(--c);border-top:10px solid var(--t)}
+@keyframes pan{to{transform:translateX(-50%)}}
+.ghost{position:absolute;width:190px;padding:12px;border-radius:14px;background:#ffffff4d;border:1px solid #fffc;box-shadow:0 14px 34px #0b2a6a33;color:var(--ink);font-weight:600;font-size:.85rem;animation:float 7s ease-in-out infinite alternate}
+.ghost b{display:block;border-bottom:1px solid #fff;padding-bottom:6px}
+.ghost div{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.ghost i{width:28px;height:15px;border-radius:9px;background:#8b97b5;position:relative;transition:.3s}
+.ghost i::after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.3s}
+.ghost i.on{background:var(--blue)}
+.ghost i.on::after{left:15px}
+@keyframes float{from{translate:0 -22px;rotate:-5deg}to{translate:0 22px;rotate:4deg}}
+@media(max-width:700px){.ghost{width:138px;opacity:.55}}
+footer{background:var(--glass);border-radius:14px;margin-top:40px;margin-bottom:16px}
+#intro{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:16px;background:#fff;font-weight:900;font-size:1.6rem;animation:out .4s 1.1s forwards}
+#intro i{width:180px;height:8px;border-radius:8px;background:var(--blue);transform-origin:left;animation:load 1s both}
+@keyframes load{from{transform:scaleX(0)}}
+@keyframes out{to{opacity:0;visibility:hidden}}
+.sub{color:#fff;font-weight:800;font-size:clamp(1.3rem,5vw,2.6rem);letter-spacing:.6em;padding-left:.6em;margin-top:10px;text-shadow:0 3px 14px #0b2a6a88}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools input,.chip{font:600 .95rem Outfit,system-ui,sans-serif;color:var(--ink);border:2px solid transparent;border-radius:10px;padding:8px 14px;background:#fff}
+.tools input{flex:1;min-width:160px}
+.chip{cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff}
+.mod[hidden]{display:none}
+.w{cursor:grab;touch-action:none;user-select:none;position:relative}
+.dot{width:28px;height:28px;border-radius:50%;border:3px solid #fff;cursor:pointer;background:var(--c);box-shadow:0 2px 8px #0b2a6a55;margin:0 5px}
+.dot[aria-pressed=true]{outline:3px solid var(--ink)}
+.bit{position:fixed;width:9px;height:9px;pointer-events:none;z-index:5}
+@media(prefers-reduced-motion:reduce){#intro{display:none}*,*::after{animation:none!important;transition:none!important}.cloud{display:none}}
+</style>
+</head>
+<body>
+<div id="intro" aria-hidden="true">SYROX CLIENT<i></i></div>
+<div id="sky"><div class="sun"></div></div>
+<nav>
+  <div class="brand" lang="en">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#fff" d="M20 1l17 9.5v19L20 39 3 29.500v-19z"/><path fill="none" style="stroke:var(--blue)" stroke-width="4.5" d="M28 13H16l-3 4 3 3h8l3 3-3 4H12"/></svg>
+    SYROX CLIENT
+  </div>
+  <div><a href="#modlar">Modlar</a><a href="#indir">İndir</a></div>
+</nav>
+<header>
+  <h1 lang="en" aria-label="Syrox Client" id="title">SYROX</h1>
+  <div class="sub" lang="en" aria-hidden="true">CLIENT</div>
+  <p>Beyaz temalı Minecraft istemcisi. Tuş göstergesi, CPS sayacı, zoom ve daha fazlası tek menüde.</p>
+  <a class="btn main" href="#indir">Syrox Client’i indir</a>
+  <a class="btn" href="#modlar">Modları dene</a>
+</header>
+<main>
+  <section id="modlar">
+    <div id="hud" aria-label="Sayfa içi önizleme">
+      <div class="w keys" data-w="keys">
+        <span></span><span class="k" data-k="KeyW">W</span><span></span>
+        <span class="k" data-k="KeyA">A</span><span class="k" data-k="KeyS">S</span><span class="k" data-k="KeyD">D</span>
+      </div>
+      <div class="w" data-w="cps"><span id="cps">0</span> CPS<br><small>tıkla ve dene</small></div>
+      <div class="w" data-w="dir">Yön: <span id="dir">K</span><br><small>fareyi gezdir</small></div>
+    </div>
+    <div id="panel">
+      <div class="head"><h2>Mod menüsü</h2><strong id="count"></strong></div>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Mod ara" aria-label="Mod ara">
+        <span id="chips"></span>
+        <button class="chip" id="reset">Sıfırla</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p id="empty" hidden>Bu aramaya uyan mod yok.</p>
+    </div>
+  </section>
+  <p style="text-align:center;margin-top:18px;font-weight:600">Sayfa rengi: <span id="colors"></span></p>
+  <section id="indir">
+    <h2>İndir</h2>
+    <p id="ver"></p>
+    <button class="btn main" id="dl">Syrox Client’i indir</button>
+    <a class="btn" id="site" target="_blank" rel="noopener">Web sitemizi ziyaret et</a>
+  </section>
+</main>
+<footer>Syrox Client v2.4 (White Edition). Mojang veya Microsoft ile bağlantılı değildir.</footer>
+<div id="toast" role="status"></div>
+<script>
+// BURAYI DOLDUR: boş bırakılan alan sayfada "henüz eklenmedi" olarak görünür.
+const CONFIG = {
+  DOWNLOAD_URL: "",
+  MC_VERSION: "1.21.11",
+  WEBSITE: "https://tabcraft.mcland.com.tr"
+};
+const $ = s => document.querySelector(s);
+
+$("#title").innerHTML = [..."SYROX"].map((c, i) =>
+  `<span aria-hidden="true" style="animation-delay:${1.1 + i * .09}s">${c}</span>`).join("");
+
+for (let i = 0; i < 11; i++) {
+  const c = document.createElement("div");
+  c.className = "cloud";
+  c.style.cssText = `top:${(i * 37) % 85}%;width:${60 + (i * 29) % 90}px;animation-duration:${55 + (i * 13) % 60}s;animation-delay:-${i * 11}s;opacity:${.45 + (i % 4) * .15}`;
+  $("#sky").append(c);
+}
+
+const MODS = [
+  ["⚡", "FPS Booster", "Performansı iyileştirir, takılmayı azaltır"],
+  ["⌨️", "Keystrokes", "Bastığın tuşları ekranda gösterir", "keys"],
+  ["🛡️", "Armor HUD", "Zırh dayanıklılığını gösterir"],
+  ["🖱️", "CPS Counter", "Saniyedeki tıklama sayını sayar", "cps"],
+  ["🧭", "Direction HUD", "Yön göstergesi", "dir"],
+  ["🌀", "Motion Blur", "Yumuşak kamera hareketi"],
+  ["🏃", "Keystrokes & Sprint", "Tuşları ve koşma durumunu gösterir"],
+  ["🧪", "Potion Status", "Aktif iksir etkilerini gösterir"],
+  ["📋", "Scoreboard", "Özelleştirilebilir skor tablosu"],
+  ["🔍", "Zoom Mod", "Akıcı yakınlaştırma"],
+  ["🏷️", "Nameplates", "Oyuncular için özel isim etiketleri"],
+  ["📶", "Ping Display", "Anlık bağlantı gecikmesi"]
+];
+const count = () => $("#count").textContent =
+  `${document.querySelectorAll('.mod[aria-pressed=true]').length} / ${MODS.length} açık`;
+
+MODS.forEach(([icon, name, desc, widget]) => {
+  const b = document.createElement("button");
+  b.className = "mod";
+  b.setAttribute("aria-pressed", "true");
+  b.innerHTML = `<i aria-hidden="true">${icon}</i><span><b lang="en">${name}</b><small>${desc}</small></span><div class="sw"></div>`;
+  b.onclick = () => {
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on);
+    if (widget) $(`[data-w=${widget}]`).hidden = !on;
+    count();
+  };
+  $("#grid").append(b);
+});
+count();
+
+const key = (code, on) => $(`[data-k="${code}"]`)?.classList.toggle("on", on);
+addEventListener("keydown", e => key(e.code, true));
+addEventListener("keyup", e => key(e.code, false));
+addEventListener("blur", () => document.querySelectorAll(".k").forEach(k => k.classList.remove("on")));
+
+let clicks = [];
+const cps = () => {
+  const now = performance.now();
+  clicks = clicks.filter(t => now - t < 1000);
+  $("#cps").textContent = clicks.length;
+};
+addEventListener("pointerdown", () => { clicks.push(performance.now()); cps(); });
+setInterval(cps, 100);
+
+const panel = $("#panel");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+addEventListener("pointermove", e => {
+  const dirs = ["B", "KB", "K", "KD", "D"];
+  $("#dir").textContent = dirs[Math.min(4, Math.max(0, Math.floor(e.clientX / innerWidth * 5)))];
+  if (calm || e.pointerType !== "mouse") return;
+  const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+  panel.style.transform = `perspective(1400px) rotateY(${x * 3}deg) rotateX(${-y * 2}deg)`;
+});
+
+let timer;
+function toast(msg) {
+  $("#toast").textContent = msg;
+  $("#toast").classList.add("show");
+  clearTimeout(timer);
+  timer = setTimeout(() => $("#toast").classList.remove("show"), 2600);
+}
+$("#ver").textContent = CONFIG.MC_VERSION
+  ? `Minecraft ${CONFIG.MC_VERSION} için`
+  : "Minecraft sürümü henüz eklenmedi.";
+$("#dl").onclick = () => {
+  if (CONFIG.DOWNLOAD_URL) location.href = CONFIG.DOWNLOAD_URL;
+  else toast("İndirme bağlantısı henüz eklenmedi.");
+};
+$("#site").href = CONFIG.WEBSITE;
+
+// Arka plan: kayan bloklu tepeler (desen iki kez çizilir, döngü dikişsiz olur)
+[[110, "#6f9fd0", "#a9cdf0", 90], [55, "#4d8a38", "#79bd4d", 45]].forEach(([base, fill, top, sec]) => {
+  const hill = document.createElement("div");
+  hill.className = "hill";
+  hill.style.cssText = `--c:${fill};--t:${top};animation-duration:${sec}s`;
+  for (let i = 0; i < 64; i++) {
+    const a = (i % 32) / 32 * Math.PI * 2;
+    const col = document.createElement("i");
+    col.style.height = `${base + Math.round(Math.sin(a * 2) * 2 + Math.sin(a * 5)) * 14}px`;
+    hill.append(col);
+  }
+  $("#sky").append(hill);
+});
+
+// Arka plan: süzülen mini menüler
+[["HUD", ["Keystrokes", "CPS", "Armor"], "top:13%;left:2%"],
+ ["Görsel", ["Zoom", "Motion Blur", "Nameplates"], "top:34%;right:2%"],
+ ["Oyun", ["FPS Booster", "Sprint", "Ping"], "top:64%;left:3%"]
+].forEach(([title, rows, pos], n) => {
+  const g = document.createElement("div");
+  g.className = "ghost";
+  g.style.cssText = `${pos};animation-delay:-${n * 2.5}s`;
+  g.innerHTML = `<b>${title}</b>` + rows.map((r, i) =>
+    `<div>${r}<i class="${(i + n) % 2 ? "" : "on"}"></i></div>`).join("");
+  $("#sky").append(g);
+});
+if (!calm) setInterval(() => {
+  const all = document.querySelectorAll(".ghost i");
+  all[Math.floor(Math.random() * all.length)].classList.toggle("on");
+}, 900);
+
+// Arama ve kategoriler
+const VISUAL = ["Motion Blur", "Zoom Mod", "Nameplates"];
+const mods = [...document.querySelectorAll(".mod")];
+mods.forEach(m => {
+  const name = m.querySelector("b").textContent;
+  m.dataset.cat = name === "FPS Booster" ? "Performans" : VISUAL.includes(name) ? "Görsel" : "HUD";
+});
+let cat = "Tümü";
+const filter = () => {
+  const q = $("#search").value.trim().toLocaleLowerCase("tr");
+  mods.forEach(m => m.hidden = !((cat === "Tümü" || m.dataset.cat === cat)
+    && m.querySelector("span").textContent.toLocaleLowerCase("tr").includes(q)));
+  $("#empty").hidden = mods.some(m => !m.hidden);
+};
+function choices(box, list, cls, setup, pick) {
+  list.forEach((value, i) => {
+    const b = document.createElement("button");
+    b.className = cls;
+    b.setAttribute("aria-pressed", i === 0);
+    setup(b, value);
+    b.onclick = () => {
+      box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+      pick(value);
+    };
+    box.append(b, " ");
+  });
+}
+choices($("#chips"), ["Tümü", "HUD", "Görsel", "Performans"], "chip",
+  (b, v) => b.textContent = v, v => { cat = v; filter(); });
+choices($("#colors"), ["#2676ff", "#7b4dff", "#12915a", "#d9480f"], "dot",
+  (b, v) => { b.style.setProperty("--c", v); b.setAttribute("aria-label", `Renk ${v}`); },
+  v => document.documentElement.style.setProperty("--blue", v));
+$("#search").oninput = filter;
+
+// HUD kutularını sürükle
+const widgets = [...document.querySelectorAll(".w")];
+widgets.forEach(w => {
+  let start, x = 0, y = 0;
+  w.onpointerdown = e => { start = [e.clientX - x, e.clientY - y]; w.setPointerCapture(e.pointerId); };
+  w.onpointermove = e => {
+    if (!start) return;
+    x = e.clientX - start[0]; y = e.clientY - start[1];
+    w.style.translate = `${x}px ${y}px`;
+  };
+  w.onpointerup = w.onpointercancel = () => start = null;
+  w.reset = () => { x = y = 0; w.style.translate = ""; };
+});
+$("#reset").onclick = () => {
+  widgets.forEach(w => w.reset());
+  mods.forEach(m => { if (m.getAttribute("aria-pressed") !== "true") m.click(); });
+  $("#search").value = "";
+  $("#chips button").click();
+};
+
+// Tıklayınca blok parçacıkları
+if (!calm) addEventListener("pointerdown", e => {
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement("div");
+    p.className = "bit";
+    p.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${i % 2 ? "var(--blue)" : "#fff"}`;
+    document.body.append(p);
+    const a = i / 8 * Math.PI * 2;
+    p.animate([{ transform: "none", opacity: 1 },
+      { transform: `translate(${Math.cos(a) * 45}px,${Math.sin(a) * 45 + 20}px) rotate(180deg)`, opacity: 0 }],
+      { duration: 550, easing: "ease-out" }).onfinish = () => p.remove();
+  }
+});
+</script>
+</body>
+</html>
