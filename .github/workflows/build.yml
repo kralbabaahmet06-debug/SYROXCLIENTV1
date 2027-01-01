@@ -1,0 +1,58 @@
+name: Build Syrox Client
+
+on:
+  push:
+    paths:
+      - "syrox-white-edition-updated.zip"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
+
+      - name: Check source archive
+        run: |
+          test -f syrox-white-edition-updated.zip || {
+            echo "ERROR: syrox-white-edition-updated.zip was not found in the repository root."
+            exit 1
+          }
+
+      - name: Extract project
+        run: |
+          mkdir -p source
+          unzip -q syrox-white-edition-updated.zip -d source
+          test -f source/syrox/build.gradle
+          test -f source/syrox/settings.gradle
+          test -f source/syrox/gradle.properties
+
+      - name: Build Fabric mod
+        working-directory: source/syrox
+        run: gradle --no-daemon clean build
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: syrox-client-1.21.11
+          path: source/syrox/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
